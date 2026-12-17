@@ -108,6 +108,25 @@
     margin-bottom: 1.25rem;
 }
 
+.desktopActions {
+    display: flex;
+}
+
+.mobileActions {
+    display: none;
+}
+
+.mobileActionsList {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.mobileActionsList .commandButton {
+    margin-bottom: 0;
+}
+
 @media (min-width: 992px) {
     .container {
         margin-top: 1.25rem;
@@ -196,6 +215,22 @@
 
     .chatAnalysisPanel iframe {
         height: min(50vh, 810px);
+    }
+}
+
+@media (max-width: 767px) {
+    .desktopActions {
+        display: none;
+    }
+
+    .mobileActions {
+        display: flex;
+        align-items: center;
+        padding: 0 0.25rem;
+    }
+
+    .mobileActionsPopover {
+        max-width: calc(100vw - 1rem);
     }
 }
 

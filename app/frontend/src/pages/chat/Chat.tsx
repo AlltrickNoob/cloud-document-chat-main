@@ -7,10 +7,13 @@ import {
     DrawerHeaderTitle,
     DrawerBody,
     Button,
+    Popover,
+    PopoverTrigger,
+    PopoverSurface,
     type DialogOpenChangeEvent,
     type DialogOpenChangeData
 } from "@fluentui/react-components";
-import { Dismiss24Regular } from "@fluentui/react-icons";
+import { Dismiss24Regular, MoreHorizontal24Regular } from "@fluentui/react-icons";
 import readNDJSONStream from "ndjson-readablestream";
 
 import appLogo from "../../assets/applogo.svg";
@@ -581,10 +584,24 @@ const Chat = () => {
                         <HistoryButton className={styles.commandButton} onClick={() => setIsHistoryPanelOpen(!isHistoryPanelOpen)} />
                     )}
                 </div>
-                <div className={styles.commandsContainer}>
+                <div className={`${styles.commandsContainer} ${styles.desktopActions}`}>
                     <ClearChatButton className={styles.commandButton} onClick={clearChat} disabled={!lastQuestionRef.current || isLoading} />
                     {showUserUpload && <UploadFile className={styles.commandButton} disabled={false} />}
                     <SettingsButton className={styles.commandButton} onClick={() => setIsConfigPanelOpen(!isConfigPanelOpen)} />
+                </div>
+                <div className={styles.mobileActions}>
+                    <Popover positioning={{ position: "below", align: "end" }}>
+                        <PopoverTrigger disableButtonEnhancement>
+                            <Button icon={<MoreHorizontal24Regular />} aria-label="More chat actions" />
+                        </PopoverTrigger>
+                        <PopoverSurface className={styles.mobileActionsPopover}>
+                            <div className={styles.mobileActionsList}>
+                                <ClearChatButton className={styles.commandButton} onClick={clearChat} disabled={!lastQuestionRef.current || isLoading} />
+                                {showUserUpload && <UploadFile className={styles.commandButton} disabled={false} />}
+                                <SettingsButton className={styles.commandButton} onClick={() => setIsConfigPanelOpen(!isConfigPanelOpen)} />
+                            </div>
+                        </PopoverSurface>
+                    </Popover>
                 </div>
             </div>
             <div className={styles.chatRoot} style={{ marginLeft: isHistoryPanelOpen ? "300px" : "0" }}>
