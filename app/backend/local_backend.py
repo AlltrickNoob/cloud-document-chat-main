@@ -15,7 +15,32 @@ app = Quart(__name__)
 
 OLLAMA_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
-client = AsyncOpenAI(base_url=OLLAMA_URL, api_key="ollama")
+LLM_API_KEY = os.getenv("LLM_API_KEY", "ollama")
+import asyncio
+FALLBACK_MODELS = [
+    m.strip()
+    for m in os.getenv(
+        "FALLBACK_MODELS",
+        "gemini-3.5-flash-lite,gemini-flash-lite-latest,gemma-4-26b-a4b-it,gemini-flash-latest",
+    ).split(",")
+    if m.strip()
+]
+_DOC_CACHE = {"sig": None, "chunks": []}
+
+def get_cached_documents():
+    sig = tuple(
+        sorted(
+            (f.name, f.stat().st_mtime_ns, f.stat().st_size)
+            for f in UPLOAD_DIR.iterdir()
+            if f.is_file()
+        )
+    )
+    if _DOC_CACHE["sig"] != sig:
+        _DOC_CACHE["chunks"] = read_documents()
+        _DOC_CACHE["sig"] = sig
+    return _DOC_CACHE["chunks"]
+
+client = AsyncOpenAI(base_url=OLLAMA_URL, api_key=LLM_API_KEY, timeout=25.0, max_retries=0)
 
 UPLOAD_DIR = Path(__file__).resolve().parent / "local_documents"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -363,7 +388,7 @@ async def chat():
 
     
     try:
-        all_chunks = read_documents()
+        all_chunks = await asyncio.to_thread(get_cached_documents)
         relevant_chunks = search_documents(latest_question, all_chunks)
 
         document_context = ""
@@ -383,9 +408,8 @@ async def chat():
 
         elif all_chunks:
             document_context = (
-                "No sufficiently matching passage was found in the uploaded "
-                "documents. Do not invent document facts. Tell the user that "
-                "the answer was not found in the uploaded files."
+                "No matching passage was found in the uploaded documents. "
+                "Do not invent document facts or cite any uploaded file."
             )
 
         else:
@@ -396,10 +420,14 @@ async def chat():
             )
 
         system_instruction = (
-            "You are a helpful assistant in a local document question-answering "
-            "application. Answer using only the provided document context. "
-            "If the context does not contain the answer, say so. Do not invent "
-            "facts or citations. Answer in the user's language.\n\n"
+            "You are a helpful assistant. First check the retrieved document context below. "
+            "If the context answers the question, answer from it and do not invent facts or citations. "
+            "If the user specifically asks about a fact inside an uploaded file and it is NOT in the context, "
+            "say that it was not found in the uploaded file rather than guessing that file's contents. "
+            "Otherwise, if the question is outside the uploaded documents (general knowledge, coding, concepts, etc.), "
+            "start your reply with [GENERAL] followed by a short note that this answer is not from the uploaded documents "
+            "and comes from general knowledge, then answer helpfully without citing any document. "
+            "Answer in the user's language.\n\n"
             "Retrieved document context:\n"
             f"{document_context}"
         )
@@ -416,15 +444,34 @@ async def chat():
                 0, {"role": "system", "content": system_instruction}
             )
 
-        result = await client.chat.completions.create(
-            model=OLLAMA_MODEL,
-            messages=ollama_messages,
-            stream=False,
-        )
+        model_candidates = list(dict.fromkeys([OLLAMA_MODEL] + FALLBACK_MODELS))
+        result = None
+        last_err = None
+        for model_name in model_candidates:
+            try:
+                resp = await client.chat.completions.create(
+                    model=model_name,
+                    messages=ollama_messages,
+                    stream=False,
+                )
+                if resp.choices and (resp.choices[0].message.content or "").strip():
+                    result = resp
+                    app.logger.info("Chat OK with model=%s", model_name)
+                    break
+            except Exception as model_err:
+                last_err = model_err
+                app.logger.warning("Model %s failed (%s): %s", model_name, type(model_err).__name__, model_err)
+        if result is None:
+            raise last_err or RuntimeError("All models returned empty response")
 
         answer = result.choices[0].message.content or ""
+        used_docs = bool(relevant_chunks)
+        stripped = answer.lstrip()
+        if stripped.startswith("[GENERAL]"):
+            answer = stripped[len("[GENERAL]"):].lstrip()
+            used_docs = False
 
-        if relevant_chunks:
+        if used_docs:
             source_markers = []
             for chunk in relevant_chunks:
                 marker = f'[{chunk["filename"]}]'
@@ -437,9 +484,9 @@ async def chat():
             "output_text": answer,
             "context": {
                 "data_points": {
-                    "text": [chunk["text"] for chunk in relevant_chunks],
+                    "text": [chunk["text"] for chunk in relevant_chunks] if used_docs else [],
                     "images": [],
-                    "citations": list(dict.fromkeys(citations)),
+                    "citations": list(dict.fromkeys(citations)) if used_docs else [],
                 },
                 "thoughts": [],
                 "followup_questions": None,
@@ -450,10 +497,7 @@ async def chat():
     except Exception:
         app.logger.exception("Local Ollama chat failed")
         return jsonify({
-            "error": (
-                "Local chat failed. Check that Ollama is running, "
-                "the model is installed, and uploaded files are readable."
-            )
+            "error": "Chat request failed or timed out. Please try again in a moment."
         }), 500
 
 

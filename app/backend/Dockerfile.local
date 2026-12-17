@@ -1,0 +1,12 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN pip install --no-cache-dir quart openai pypdf werkzeug uvicorn
+
+COPY local_backend.py ./
+
+RUN mkdir -p /app/local_documents
+
+EXPOSE 50505
+CMD ["uvicorn", "local_backend:app", "--host", "0.0.0.0", "--port", "50505"]
