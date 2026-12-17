@@ -143,3 +143,104 @@
         min-width: 31.25rem;
     }
 }
+
+@media (max-width: 991px) {
+    .commandsSplitContainer {
+        align-items: center;
+        padding: 0 0.5rem;
+    }
+
+    .commandsContainer {
+        flex-wrap: wrap;
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
+
+    .chatRoot {
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        margin-left: 0 !important;
+    }
+
+    .chatContainer {
+        min-width: 0;
+        min-height: 0;
+        max-height: none;
+    }
+
+    .chatEmptyState {
+        width: 100%;
+        max-height: none;
+        padding: 2rem 1rem 1rem;
+        text-align: center;
+    }
+
+    .chatMessageStream {
+        min-height: 0;
+        padding: 0 1rem;
+    }
+
+    .chatMessageGpt,
+    .chatMessageGptMinWidth {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .chatAnalysisPanel {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-height: 40vh;
+        margin: 0.75rem 1rem;
+    }
+
+    .chatAnalysisPanel iframe {
+        height: min(50vh, 810px);
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        margin-top: 0.5rem;
+    }
+
+    .commandsSplitContainer {
+        padding: 0 0.25rem;
+    }
+
+    .commandsContainer {
+        gap: 0;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .commandButton {
+        margin-bottom: 0.5rem;
+    }
+
+    .chatEmptyState {
+        padding: 1rem 0.75rem;
+    }
+
+    .chatEmptyStateTitle {
+        font-size: clamp(1.4rem, 6vw, 2rem);
+        line-height: 1.2;
+    }
+
+    .chatEmptyStateSubtitle {
+        font-size: 1.1rem;
+    }
+
+    .chatMessageStream {
+        padding: 0 0.5rem;
+    }
+
+    .chatInput {
+        padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    }
+
+    .chatAnalysisPanel {
+        max-height: 35vh;
+        margin: 0.5rem;
+    }
+}

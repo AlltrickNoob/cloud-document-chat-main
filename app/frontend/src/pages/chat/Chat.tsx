@@ -712,7 +712,7 @@ const Chat = () => {
                     position="end"
                     open={isConfigPanelOpen}
                     modalType="non-modal"
-                    style={{ width: "400px" }}
+                    style={{ width: "min(400px, 100vw)" }}
                     onOpenChange={(_ev: DialogOpenChangeEvent, { open }: DialogOpenChangeData) => {
                         if (!open) setIsConfigPanelOpen(false);
                     }}

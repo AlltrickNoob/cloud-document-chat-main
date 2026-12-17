@@ -91,7 +91,7 @@ export const HistoryPanel = ({
     return (
         <OverlayDrawer
             position="start"
-            style={{ width: "300px" }}
+            style={{ width: "min(300px, 100vw)" }}
             modalType="non-modal"
             open={isOpen}
             onOpenChange={(_ev: any, { open }: { open: boolean }) => {
